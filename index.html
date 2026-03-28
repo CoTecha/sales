@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, maximum-scale=1.0">
+<meta name="theme-color" content="#1a3a2a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="CoTecha Ventas">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>CoTecha — Ventas y Gastos</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --gd:#1a3a2a;--gm:#2d6a4f;--g:#40916c;--gl:#74c69d;--gp:#d8f3dc;
+  --ta:#00b4d8;--gold:#f4a261;--ow:#f8fdf9;--td:#1b2d24;--tm:#5a7a68;
+  --red:#ef4444;--green:#22c55e;--blue:#3b82f6;--radio:10px;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'Inter',sans-serif;background:var(--ow);color:var(--td);min-height:100vh;overscroll-behavior:none;-webkit-tap-highlight-color:transparent;}
+#login-page{min-height:100vh;display:none;align-items:center;justify-content:center;background:radial-gradient(ellipse at 70% 50%,rgba(0,180,216,.15) 0%,transparent 60%),radial-gradient(ellipse at 20% 80%,rgba(64,145,108,.2) 0%,transparent 50%),linear-gradient(160deg,var(--gd) 0%,#0d2418 50%,#061a2e 100%);position:relative;overflow:hidden;}
+#login-page::before{content:'';position:absolute;inset:0;background-image:radial-gradient(circle at 1px 1px,rgba(116,198,157,.15) 1px,transparent 0);background-size:40px 40px;pointer-events:none;}
+.login-card{background:#fff;border-radius:24px;padding:3rem 2.5rem;width:100%;max-width:400px;box-shadow:0 30px 80px rgba(0,0,0,.4);position:relative;z-index:1;border:1px solid rgba(116,198,157,0.2);}
+.login-logo{text-align:center;margin-bottom:2rem;}
+.login-logo .icon{width:56px;height:56px;background:linear-gradient(135deg,var(--gl),var(--ta));border-radius:14px;display:flex;align-items:center;justify-content:center;margin:0 auto 1rem;font-size:24px;}
+.login-logo h1{font-size:1.8rem;color:var(--td);font-weight:900;}
+.login-logo h1 span{color:var(--g);}
+.login-logo p{font-size:0.82rem;color:var(--tm);margin-top:0.2rem;font-weight:500;}
+.form-group{margin-bottom:1.2rem;}
+.form-group label{display:block;font-size:0.82rem;font-weight:600;color:var(--tm);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:0.4rem;}
+.form-group input,.form-group select,.form-group textarea{width:100%;padding:0.75rem 1rem;border:1.5px solid #dde8e0;border-radius:var(--radio);font-family:'Inter',sans-serif;font-size:0.9rem;background:white;color:var(--td);outline:none;transition:border-color 0.2s;appearance:none;}
+.form-group input:focus,.form-group select:focus,.form-group textarea:focus{border-color:var(--g);box-shadow:0 0 0 3px rgba(64,145,108,0.1);}
+.form-group select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%234a6642' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 1rem center;padding-right:2.5rem;}
+.form-group textarea{resize:vertical;min-height:70px;}
+.btn-primary{width:100%;padding:0.85rem;background:linear-gradient(135deg,var(--g),var(--ta));color:white;border:none;border-radius:50px;font-family:'Inter',sans-serif;font-size:0.97rem;font-weight:700;cursor:pointer;transition:opacity 0.2s;box-shadow:0 8px 24px rgba(64,145,108,0.3);}
+.btn-primary:hover{opacity:0.9;}
+.btn-primary:disabled{opacity:0.6;cursor:not-allowed;}
+.error-msg{background:#fdf0ef;border:1px solid #f0c0bb;color:#8b2d25;padding:0.65rem 0.9rem;border-radius:var(--radio);font-size:0.88rem;margin-bottom:1rem;display:none;}
+.error-msg.show{display:block;}
+#app-shell{display:none;flex-direction:column;min-height:100vh;}
+.topbar{background:rgba(26,58,42,0.97);backdrop-filter:blur(10px);color:white;padding:0.6rem 1rem;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0.5rem;position:sticky;top:0;z-index:100;border-bottom:1px solid rgba(116,198,157,0.2);}
+.topbar-brand{display:flex;align-items:center;gap:0.5rem;font-size:1.05rem;font-weight:900;}
+.brand-icon{width:28px;height:28px;background:linear-gradient(135deg,var(--gl),var(--ta));border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0;}
+.brand-text span{color:var(--gl);}
+.finca-sub{font-size:0.7rem;font-weight:500;color:rgba(255,255,255,0.5);margin-left:0.3rem;padding-left:0.3rem;border-left:1px solid rgba(255,255,255,0.2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:120px;}
+.topbar-right{display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap;}
+.user-email{font-size:0.72rem;color:rgba(255,255,255,0.6);max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.rol-badge{display:none;padding:0.2rem 0.65rem;border-radius:20px;font-size:0.72rem;font-weight:700;}
+.btn-sm{background:rgba(255,255,255,0.08);border:1px solid rgba(116,198,157,0.3);color:rgba(255,255,255,0.8);padding:0.25rem 0.65rem;border-radius:20px;font-size:0.75rem;cursor:pointer;font-family:'Inter',sans-serif;font-weight:500;white-space:nowrap;text-decoration:none;}
+.btn-sm:hover{background:rgba(116,198,157,0.15);}
+.inner-page{display:none;}
+.inner-page.active{display:block;}
+.page-header{background:white;border-bottom:1px solid #e2f0e8;padding:1rem 1.5rem;display:flex;align-items:center;gap:1rem;}
+.btn-back{background:none;border:1.5px solid #dde8e0;border-radius:20px;padding:0.4rem 0.9rem;font-size:0.82rem;color:var(--tm);cursor:pointer;font-family:'Inter',sans-serif;font-weight:600;}
+.btn-back:hover{border-color:var(--gl);color:var(--gm);}
+.page-header h2{font-size:1.2rem;font-weight:800;color:var(--td);flex:1;}
+.content{max-width:760px;margin:0 auto;padding:1.5rem;}
+.content-wide{max-width:1000px;margin:0 auto;padding:1.5rem;}
+#menu-page .content{max-width:640px;text-align:center;padding-top:2rem;}
+.menu-heading{font-size:1.7rem;font-weight:800;color:var(--td);margin-bottom:0.4rem;}
+.menu-grid{display:grid;grid-template-columns:1fr;gap:1rem;margin-top:1.5rem;}
+.menu-card{background:white;border:1.5px solid #e2f0e8;border-radius:20px;padding:1.4rem 1.5rem;cursor:pointer;transition:transform 0.25s,box-shadow 0.25s,border-color 0.25s;text-align:left;display:flex;align-items:center;gap:1.25rem;position:relative;overflow:hidden;}
+.menu-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--g),var(--ta));transform:scaleX(0);transform-origin:left;transition:transform 0.3s;}
+.menu-card:hover{border-color:var(--gl);transform:translateY(-3px);box-shadow:0 12px 40px rgba(64,145,108,0.12);}
+.menu-card:hover::before{transform:scaleX(1);}
+.menu-icon{width:52px;height:52px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;}
+.menu-card-text h3{font-size:1rem;font-weight:700;color:var(--td);margin-bottom:0.2rem;}
+.menu-card-text p{font-size:0.84rem;color:var(--tm);line-height:1.4;}
+.kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:1rem;margin-bottom:1.5rem;}
+.kpi-card{background:white;border:1.5px solid #e2f0e8;border-radius:16px;padding:1.1rem 1.25rem;position:relative;overflow:hidden;}
+.kpi-card::before{content:'';position:absolute;left:0;top:0;bottom:0;width:4px;}
+.kpi-v::before{background:var(--green);}.kpi-r::before{background:var(--red);}.kpi-b::before{background:linear-gradient(180deg,var(--g),var(--ta));}.kpi-g::before{background:var(--gold);}
+.kpi-label{font-size:0.68rem;font-weight:700;color:var(--tm);text-transform:uppercase;letter-spacing:0.05em;margin-bottom:0.3rem;}
+.kpi-value{font-size:1.6rem;font-weight:900;color:var(--td);line-height:1;}
+.kpi-unit{font-size:0.72rem;color:var(--tm);margin-top:0.2rem;}
+.card{background:white;border:1.5px solid #e2f0e8;border-radius:20px;padding:1.5rem;margin-bottom:1.25rem;box-shadow:0 4px 20px rgba(64,145,108,0.07);}
+.card h3{font-size:0.95rem;font-weight:700;color:var(--td);margin-bottom:1rem;padding-bottom:0.75rem;border-bottom:1px solid #e2f0e8;}
+.chart-wrap{position:relative;height:280px;}
+.tabs{display:flex;gap:0.4rem;margin-bottom:1.5rem;background:white;border:1.5px solid #e2f0e8;border-radius:50px;padding:0.3rem;}
+.tab{flex:1;padding:0.5rem;border:none;background:none;border-radius:50px;font-family:'Inter',sans-serif;font-size:0.82rem;font-weight:600;color:var(--tm);cursor:pointer;transition:background 0.15s;}
+.tab.active{background:linear-gradient(135deg,var(--g),var(--ta));color:white;box-shadow:0 4px 12px rgba(64,145,108,0.3);}
+.tab:hover:not(.active){background:var(--gp);color:var(--gm);}
+.filters{background:white;border-radius:20px;border:1.5px solid #e2f0e8;padding:1rem 1.25rem;margin-bottom:1.5rem;display:flex;align-items:center;flex-wrap:wrap;gap:0.75rem;}
+.filters label{font-size:0.72rem;font-weight:700;color:var(--tm);text-transform:uppercase;letter-spacing:0.05em;}
+.filters select,.filters input[type=date]{padding:0.45rem 0.75rem;border:1.5px solid #dde8e0;border-radius:20px;font-family:'Inter',sans-serif;font-size:0.84rem;background:var(--ow);color:var(--td);outline:none;appearance:none;}
+.btn-refresh{padding:0.45rem 1rem;background:linear-gradient(135deg,var(--g),var(--ta));color:white;border:none;border-radius:20px;font-family:'Inter',sans-serif;font-size:0.82rem;font-weight:700;cursor:pointer;margin-left:auto;}
+.table-wrap{overflow-x:auto;}
+table.dt{width:100%;border-collapse:collapse;font-size:0.85rem;}
+.dt th{background:var(--gp);padding:0.6rem 0.85rem;text-align:left;font-size:0.72rem;font-weight:700;color:var(--gm);text-transform:uppercase;letter-spacing:0.05em;border-bottom:1px solid #e2f0e8;}
+.dt td{padding:0.6rem 0.85rem;border-bottom:1px solid #f0f8f2;color:var(--td);}
+.dt tr:last-child td{border-bottom:none;}
+.dt tr:hover td{background:#f8fdf9;}
+.badge{display:inline-block;padding:0.2rem 0.6rem;border-radius:20px;font-size:0.72rem;font-weight:700;}
+.b-venta{background:#dcfce7;color:#166534;}
+.b-gasto{background:#fee2e2;color:#991b1b;}
+.b-mat{background:#dbeafe;color:#1d4ed8;}
+.b-per{background:#f3e8ff;color:#7c3aed;}
+.b-gen{background:#fef9c3;color:#854d0e;}
+.loading{text-align:center;padding:2.5rem;color:var(--tm);font-size:0.88rem;}
+.success-banner{background:var(--gp);border:1px solid var(--gl);color:var(--gm);padding:0.9rem 1.1rem;border-radius:50px;font-size:0.88rem;margin-bottom:1.25rem;display:none;align-items:center;gap:0.5rem;font-weight:700;}
+.success-banner.show{display:flex;}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:1rem;}
+.form-row-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:1rem;}
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:200;align-items:flex-start;justify-content:center;padding:1rem;overflow-y:auto;}
+.modal-box{background:#fff;border-radius:20px;padding:1.75rem;width:100%;max-width:540px;box-shadow:0 24px 64px rgba(0,0,0,0.3);margin:auto;}
+.modal-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:1.5rem;}
+.modal-header h3{font-size:1.1rem;font-weight:800;color:var(--td);}
+.modal-close{background:none;border:none;font-size:1.5rem;cursor:pointer;color:var(--tm);}
+.importe-pos{color:var(--green);font-weight:700;}
+.importe-neg{color:var(--red);font-weight:700;}
+@media(max-width:500px){.form-row,.form-row-3{grid-template-columns:1fr;}}
+footer{margin-top:auto;padding:1rem 1.5rem;text-align:center;font-size:0.72rem;color:var(--tm);border-top:1px solid #e2f0e8;background:white;}
+</style>
+</head>
+<body>
+
+<div id="login-page">
+  <div class="login-card">
+    <div class="login-logo">
+      <div class="icon">💶</div>
+      <h1>Co<span>Techa</span></h1>
+      <p>Ventas y Gastos</p>
+    </div>
+    <div class="error-msg" id="login-error">Usuario o contraseña incorrectos.</div>
+    <div class="form-group"><label>Email</label><input type="email" id="login-email" placeholder="tu@email.com" autocomplete="email"/></div>
+    <div class="form-group"><label>Contraseña</label><input type="password" id="login-password" placeholder="••••••••" autocomplete="current-password"/></div>
+    <button class="btn-primary" id="login-btn">Entrar</button>
+    <div style="text-align:center;margin-top:1.5rem;font-size:0.72rem;color:var(--tm);">© 2026 CoTecha · Todos los derechos reservados</div>
+  </div>
+</div>
+
+<div id="app-shell">
+  <div class="topbar">
+    <div class="topbar-brand">
+      <div class="brand-icon">💶</div>
+      <span class="brand-text">Co<span>Techa</span> Ventas</span>
+      <span class="finca-sub" id="topbar-finca"></span>
+    </div>
+    <div class="topbar-right">
+      <span class="user-email" id="user-email"></span>
+      <span class="rol-badge" id="rol-badge"></span>
+      <a href="https://cotecha.github.io/app" class="btn-sm">⬅ Inicio</a>
+      <button class="btn-sm" id="btn-logout">Salir</button>
+    </div>
+  </div>
+
+  <!-- MENÚ -->
+  <div id="menu-page" class="inner-page active">
+    <div class="content">
+      <h2 class="menu-heading" style="margin-top:1rem;">Ventas y Gastos</h2>
+      <p style="color:var(--tm);font-size:0.95rem;">Control económico de tu explotación</p>
+      <div class="menu-grid">
+        <div class="menu-card" onclick="showPage('dashboard')">
+          <div class="menu-icon" style="background:#e8f8f0;">📊</div>
+          <div class="menu-card-text"><h3>Dashboard</h3><p>Ingresos vs gastos, rentabilidad por cultivo y balance mensual</p></div>
+        </div>
+        <div class="menu-card" onclick="showPage('ventas')">
+          <div class="menu-icon" style="background:#dcfce7;">💰</div>
+          <div class="menu-card-text"><h3>Ventas</h3><p>Registrar y consultar ventas de producción y otros ingresos</p></div>
+        </div>
+        <div class="menu-card" onclick="showPage('gastos')">
+          <div class="menu-icon" style="background:#fee2e2;">💸</div>
+          <div class="menu-card-text"><h3>Gastos</h3><p>Registrar materiales, personal y gastos generales</p></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- DASHBOARD -->
+  <div id="dashboard-page" class="inner-page">
+    <div class="page-header">
+      <button class="btn-back" onclick="showPage('menu')">← Menú</button>
+      <h2>Dashboard económico</h2>
+    </div>
+    <div class="content-wide">
+      <div class="filters">
+        <label>Año</label><select id="d-anio"></select>
+        <label>Mes</label>
+        <select id="d-mes">
+          <option value="">Todo el año</option>
+          <option value="01">Enero</option><option value="02">Febrero</option><option value="03">Marzo</option>
+          <option value="04">Abril</option><option value="05">Mayo</option><option value="06">Junio</option>
+          <option value="07">Julio</option><option value="08">Agosto</option><option value="09">Septiembre</option>
+          <option value="10">Octubre</option><option value="11">Noviembre</option><option value="12">Diciembre</option>
+        </select>
+        <label>Cultivo</label><select id="d-cultivo"><option value="">Todos</option></select>
+        <button class="btn-refresh" onclick="cargarDashboard()">↻ Actualizar</button>
+      </div>
+
+      <!-- KPIs -->
+      <div class="kpi-grid">
+        <div class="kpi-card kpi-v"><div class="kpi-label">Ingresos</div><div class="kpi-value" id="k-ingresos">—</div><div class="kpi-unit">€</div></div>
+        <div class="kpi-card kpi-r"><div class="kpi-label">Gastos</div><div class="kpi-value" id="k-gastos">—</div><div class="kpi-unit">€</div></div>
+        <div class="kpi-card kpi-b"><div class="kpi-label">Beneficio</div><div class="kpi-value" id="k-beneficio">—</div><div class="kpi-unit">€</div></div>
+        <div class="kpi-card kpi-g"><div class="kpi-label">Margen</div><div class="kpi-value" id="k-margen">—</div><div class="kpi-unit">%</div></div>
+      </div>
+
+      <!-- Gráfica ingresos vs gastos mensual -->
+      <div class="card">
+        <h3>📈 Ingresos vs Gastos — mensual</h3>
+        <div class="chart-wrap"><canvas id="chart-ivg"></canvas></div>
+      </div>
+
+      <!-- Rentabilidad por cultivo -->
+      <div class="card">
+        <h3>🌱 Rentabilidad por cultivo</h3>
+        <div class="chart-wrap" style="height:240px;"><canvas id="chart-cult"></canvas></div>
+        <div class="table-wrap" style="margin-top:1rem;">
+          <table class="dt">
+            <thead><tr><th>Cultivo</th><th>Ingresos</th><th>Gastos</th><th>Beneficio</th><th>Margen</th></tr></thead>
+            <tbody id="tabla-cult"><tr><td colspan="5" class="loading">Cargando…</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Balance mensual -->
+      <div class="card">
+        <h3>📅 Balance mensual</h3>
+        <div class="table-wrap">
+          <table class="dt">
+            <thead><tr><th>Mes</th><th>Ingresos</th><th>Gastos</th><th>Beneficio</th></tr></thead>
+            <tbody id="tabla-mensual"><tr><td colspan="4" class="loading">Cargando…</td></tr></tbody>
+          </table>
+        </div>
+        <button onclick="exportarCSV()" style="margin-top:1rem;padding:0.6rem 1.25rem;background:var(--gp);border:1.5px solid var(--gl);color:var(--gm);border-radius:20px;font-family:'Inter',sans-serif;font-size:0.84rem;font-weight:700;cursor:pointer;">⬇ Exportar CSV</button>
+      </div>
+
+      <!-- Desglose gastos -->
+      <div class="card">
+        <h3>💸 Desglose de gastos por tipo</h3>
+        <div class="chart-wrap" style="height:220px;"><canvas id="chart-gastos-tipo"></canvas></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- VENTAS -->
+  <div id="ventas-page" class="inner-page">
+    <div class="page-header">
+      <button class="btn-back" onclick="showPage('menu')">← Menú</button>
+      <h2>Ventas</h2>
+      <button style="margin-left:auto;padding:0.45rem 1rem;background:linear-gradient(135deg,var(--g),var(--ta));color:white;border:none;border-radius:20px;font-family:'Inter',sans-serif;font-size:0.82rem;font-weight:700;cursor:pointer;" onclick="abrirModalVenta()">+ Nueva venta</button>
+    </div>
+    <div class="content-wide">
+      <div class="filters">
+        <label>Desde</label><input type="date" id="v-desde"/>
+        <label>Hasta</label><input type="date" id="v-hasta"/>
+        <label>Cultivo</label><select id="v-cultivo"><option value="">Todos</option></select>
+        <button class="btn-refresh" onclick="cargarVentas()">↻ Buscar</button>
+      </div>
+      <div class="card" style="padding:0;overflow:hidden;">
+        <div id="lista-ventas"><div class="loading">Cargando…</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- GASTOS -->
+  <div id="gastos-page" class="inner-page">
+    <div class="page-header">
+      <button class="btn-back" onclick="showPage('menu')">← Menú</button>
+      <h2>Gastos</h2>
+      <button style="margin-left:auto;padding:0.45rem 1rem;background:linear-gradient(135deg,var(--red),#dc2626);color:white;border:none;border-radius:20px;font-family:'Inter',sans-serif;font-size:0.82rem;font-weight:700;cursor:pointer;" onclick="abrirModalGasto()">+ Nuevo gasto</button>
+    </div>
+    <div class="content-wide">
+      <div class="filters">
+        <label>Desde</label><input type="date" id="g-desde"/>
+        <label>Hasta</label><input type="date" id="g-hasta"/>
+        <label>Tipo</label>
+        <select id="g-tipo" style="appearance:none;background-image:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%234a6642' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E\");background-repeat:no-repeat;background-position:right 0.75rem center;padding-right:2rem;">
+          <option value="">Todos</option>
+          <option value="materiales">Materiales</option>
+          <option value="personal">Personal</option>
+          <option value="general">General</option>
+        </select>
+        <button class="btn-refresh" onclick="cargarGastos()">↻ Buscar</button>
+      </div>
+      <div class="card" style="padding:0;overflow:hidden;">
+        <div id="lista-gastos"><div class="loading">Cargando…</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL VENTA -->
+  <div class="modal-overlay" id="modal-venta" onclick="if(event.target===this)cerrarModalVenta()">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 id="mv-titulo">Nueva venta</h3>
+        <button class="modal-close" onclick="cerrarModalVenta()">×</button>
+      </div>
+      <input type="hidden" id="mv-id"/>
+      <div class="success-banner" id="mv-ok">✅ Venta guardada</div>
+      <div class="error-msg" id="mv-error" style="display:none;"></div>
+      <div class="form-row">
+        <div class="form-group"><label>Fecha *</label><input type="date" id="mv-fecha"/></div>
+        <div class="form-group"><label>Importe (€) *</label><input type="number" id="mv-importe" placeholder="0.00" step="0.01" min="0"/></div>
+      </div>
+      <div class="form-group"><label>Concepto *</label><input type="text" id="mv-concepto" placeholder="Ej: Venta bandejas tomate, etc."/></div>
+      <div class="form-row">
+        <div class="form-group"><label>Cliente</label><select id="mv-cliente"><option value="">Cliente libre</option></select></div>
+        <div class="form-group"><label>Nombre cliente (libre)</label><input type="text" id="mv-cliente-nombre" placeholder="Si no está en la lista"/></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Cultivo</label><select id="mv-cultivo"><option value="">Sin cultivo</option></select></div>
+        <div class="form-group"><label>Cantidad</label><input type="number" id="mv-cantidad" placeholder="Uds, kg..." step="0.01"/></div>
+      </div>
+      <div class="form-group"><label>Notas</label><textarea id="mv-notas" placeholder="Observaciones opcionales..."></textarea></div>
+      <div style="display:flex;gap:0.75rem;">
+        <button onclick="cerrarModalVenta()" style="flex:1;padding:0.75rem;background:var(--ow);border:1.5px solid #dde8e0;border-radius:10px;font-family:'Inter',sans-serif;font-size:0.9rem;color:var(--tm);cursor:pointer;">Cancelar</button>
+        <button onclick="guardarVenta()" style="flex:2;padding:0.75rem;background:linear-gradient(135deg,var(--g),var(--ta));border:none;border-radius:50px;font-family:'Inter',sans-serif;font-size:0.9rem;font-weight:700;color:white;cursor:pointer;" id="mv-btn">Guardar venta</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL GASTO -->
+  <div class="modal-overlay" id="modal-gasto" onclick="if(event.target===this)cerrarModalGasto()">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 id="mg-titulo">Nuevo gasto</h3>
+        <button class="modal-close" onclick="cerrarModalGasto()">×</button>
+      </div>
+      <input type="hidden" id="mg-id"/>
+      <div class="success-banner" id="mg-ok">✅ Gasto guardado</div>
+      <div class="error-msg" id="mg-error" style="display:none;"></div>
+      <div class="form-row">
+        <div class="form-group"><label>Fecha *</label><input type="date" id="mg-fecha"/></div>
+        <div class="form-group"><label>Importe (€) *</label><input type="number" id="mg-importe" placeholder="0.00" step="0.01" min="0"/></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Tipo *</label>
+          <select id="mg-tipo" onchange="actualizarCategorias()">
+            <option value="materiales">🔧 Materiales/Suministros</option>
+            <option value="personal">👥 Personal/Nóminas</option>
+            <option value="general">🏢 Gastos generales</option>
+          </select>
+        </div>
+        <div class="form-group"><label>Categoría</label><select id="mg-categoria"></select></div>
+      </div>
+      <div class="form-group"><label>Concepto *</label><input type="text" id="mg-concepto" placeholder="Ej: Semillas tomate, Factura luz, etc."/></div>
+      <div class="form-row">
+        <div class="form-group"><label>Proveedor</label><input type="text" id="mg-proveedor" placeholder="Nombre del proveedor"/></div>
+        <div class="form-group"><label>Cultivo</label><select id="mg-cultivo"><option value="">Sin cultivo</option></select></div>
+      </div>
+      <div class="form-group"><label>Notas</label><textarea id="mg-notas" placeholder="Observaciones opcionales..."></textarea></div>
+      <div style="display:flex;gap:0.75rem;">
+        <button onclick="cerrarModalGasto()" style="flex:1;padding:0.75rem;background:var(--ow);border:1.5px solid #dde8e0;border-radius:10px;font-family:'Inter',sans-serif;font-size:0.9rem;color:var(--tm);cursor:pointer;">Cancelar</button>
+        <button onclick="guardarGasto()" style="flex:2;padding:0.75rem;background:linear-gradient(135deg,var(--red),#dc2626);border:none;border-radius:50px;font-family:'Inter',sans-serif;font-size:0.9rem;font-weight:700;color:white;cursor:pointer;" id="mg-btn">Guardar gasto</button>
+      </div>
+    </div>
+  </div>
+
+  <footer>© 2026 CoTecha · Todos los derechos reservados</footer>
+</div>
+
+<script>
+const SB_URL='https://gkhujhooviccodadnngx.supabase.co';
+const SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdraHVqaG9vdmljY29kYWRubmd4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQwMjQ1MTgsImV4cCI6MjA4OTYwMDUxOH0.n5o_sVkO24zW9NLHaYLk_i8tsOJZMiYDg1qEU9LhnfU';
+let sb,currentFincaId,currentRol,currentUser;
+let dbCultivos=[],dbClientes=[];
+let chartIvG=null,chartCult=null,chartGastosTipo=null;
+
+const CATEGORIAS={
+  materiales:['Semillas','Sustratos','Bandejas','Fitosanitarios','Fertilizantes','Agua/Riego','Otros materiales'],
+  personal:['Salarios','Seguridad Social','Dietas/Transporte','Formación','Otros personal'],
+  general:['Electricidad','Agua','Alquiler/Arrendamiento','Seguros','Mantenimiento','Asesoría/Gestoría','Combustible','Otros gastos']
+};
+
+function initSB(){if(!sb)sb=window.supabase.createClient(SB_URL,SB_KEY);}
+function fmt(n){return new Intl.NumberFormat('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2}).format(n||0);}
+function fmtDate(d){return d?new Date(d).toLocaleDateString('es-ES'):'—';}
+
+// AUTH
+async function doLogin(){
+  const email=document.getElementById('login-email').value.trim(),pass=document.getElementById('login-password').value,btn=document.getElementById('login-btn');
+  btn.disabled=true;btn.textContent='Entrando…';
+  const{data,error}=await sb.auth.signInWithPassword({email,password:pass});
+  btn.disabled=false;btn.textContent='Entrar';
+  if(error){document.getElementById('login-error').textContent=error.message;document.getElementById('login-error').classList.add('show');return;}
+  document.getElementById('login-error').classList.remove('show');
+  await showApp(data.user);
+}
+async function doLogout(){if(sb)await sb.auth.signOut();location.reload();}
+
+async function showApp(user){
+  currentUser=user;
+  document.getElementById('user-email').textContent=user.email;
+  document.getElementById('login-page').style.display='none';
+  document.getElementById('app-shell').style.cssText='display:flex;flex-direction:column;min-height:100vh;';
+  const{data:fu}=await sb.from('finca_usuarios').select('finca_id,fincas(nombre)').limit(1);
+  if(!fu||!fu.length){alert('Sin finca asignada.');return;}
+  currentFincaId=fu[0].finca_id;
+  document.getElementById('topbar-finca').textContent=fu[0].fincas.nombre;
+  const{data:ma}=await sb.from('modulo_accesos').select('rol,activo').eq('finca_id',currentFincaId).eq('modulo','ventas').limit(1);
+  if(!ma||!ma.length||!ma[0].activo){alert('Sin acceso al módulo Ventas.');return;}
+  currentRol=ma[0].rol;
+  const rb=document.getElementById('rol-badge');
+  rb.style.display='inline-block';rb.textContent=currentRol==='keyuser'?'KeyUser':'User';
+  rb.style.background=currentRol==='keyuser'?'rgba(0,180,216,0.2)':'rgba(116,198,157,0.2)';
+  rb.style.color=currentRol==='keyuser'?'#00b4d8':'#74c69d';
+  await cargarMaestros();
+}
+
+// NAV
+function showPage(page,addH=true){
+  document.querySelectorAll('.inner-page').forEach(p=>p.classList.remove('active'));
+  document.getElementById(page+'-page').classList.add('active');
+  if(page==='dashboard')initDashboard();
+  if(page==='ventas')initVentas();
+  if(page==='gastos')initGastos();
+  if(addH)history.pushState({page},'','#'+page);
+}
+window.addEventListener('popstate',e=>showPage(e.state?e.state.page:'menu',false));
+
+// MAESTROS
+async function cargarMaestros(){
+  const[rc,rcli]=await Promise.all([
+    sb.from('cultivos').select('*').eq('finca_id',currentFincaId).eq('activo',true).order('orden'),
+    sb.from('clientes').select('*').eq('finca_id',currentFincaId).order('nombre')
+  ]);
+  dbCultivos=rc.data||[];dbClientes=rcli.data||[];
+  poblarSelects();
+}
+
+function poblarSelects(){
+  const cultOpts='<option value="">Sin cultivo</option>'+dbCultivos.map(c=>`<option value="${c.nombre}">${c.nombre}</option>`).join('');
+  ['mv-cultivo','mg-cultivo','d-cultivo','v-cultivo'].forEach(id=>{
+    const el=document.getElementById(id);
+    if(el){
+      if(id==='d-cultivo'||id==='v-cultivo')el.innerHTML='<option value="">Todos</option>'+dbCultivos.map(c=>`<option value="${c.nombre}">${c.nombre}</option>`).join('');
+      else el.innerHTML=cultOpts;
+    }
+  });
+  const cliEl=document.getElementById('mv-cliente');
+  if(cliEl)cliEl.innerHTML='<option value="">Cliente libre</option>'+dbClientes.map(c=>`<option value="${c.id}">${c.nombre}</option>`).join('');
+}
+
+function actualizarCategorias(){
+  const tipo=document.getElementById('mg-tipo').value;
+  const cats=CATEGORIAS[tipo]||[];
+  document.getElementById('mg-categoria').innerHTML='<option value="">Sin categoría</option>'+cats.map(c=>`<option value="${c}">${c}</option>`).join('');
+}
+
+// DASHBOARD
+async function initDashboard(){
+  const sel=document.getElementById('d-anio');
+  if(!sel.options.length){
+    const anio=new Date().getFullYear();
+    for(let y=anio;y>=anio-4;y--){const o=document.createElement('option');o.value=y;o.textContent=y;sel.appendChild(o);}
+  }
+  await cargarDashboard();
+}
+
+async function cargarDashboard(){
+  const anio=document.getElementById('d-anio').value||new Date().getFullYear();
+  const mes=document.getElementById('d-mes').value;
+  const cultivo=document.getElementById('d-cultivo').value;
+
+  let desde=`${anio}-01-01`,hasta=`${anio}-12-31`;
+  if(mes){desde=`${anio}-${mes}-01`;hasta=`${anio}-${mes}-31`;}
+
+  let qV=sb.from('ventas').select('*').eq('finca_id',currentFincaId).gte('fecha',desde).lte('fecha',hasta);
+  let qG=sb.from('gastos').select('*').eq('finca_id',currentFincaId).gte('fecha',desde).lte('fecha',hasta);
+  if(cultivo){qV=qV.eq('cultivo',cultivo);qG=qG.eq('cultivo',cultivo);}
+
+  const[{data:ventas},{data:gastos}]=await Promise.all([qV,qG]);
+  const V=ventas||[],G=gastos||[];
+
+  const totalV=V.reduce((a,r)=>a+parseFloat(r.importe||0),0);
+  const totalG=G.reduce((a,r)=>a+parseFloat(r.importe||0),0);
+  const beneficio=totalV-totalG;
+  const margen=totalV>0?(beneficio/totalV*100):0;
+
+  document.getElementById('k-ingresos').textContent=fmt(totalV);
+  document.getElementById('k-gastos').textContent=fmt(totalG);
+  document.getElementById('k-beneficio').textContent=fmt(beneficio);
+  document.getElementById('k-beneficio').style.color=beneficio>=0?'var(--green)':'var(--red)';
+  document.getElementById('k-margen').textContent=margen.toFixed(1);
+
+  renderChartIvG(V,G,anio,mes);
+  renderChartCultivos(V,G);
+  renderBalanceMensual(V,G,anio);
+  renderChartGastosTipo(G);
+}
+
+function renderChartIvG(V,G,anio,mes){
+  const meses=['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+  const ingM=new Array(12).fill(0),gasM=new Array(12).fill(0);
+  V.forEach(r=>{const m=new Date(r.fecha).getMonth();ingM[m]+=parseFloat(r.importe||0);});
+  G.forEach(r=>{const m=new Date(r.fecha).getMonth();gasM[m]+=parseFloat(r.importe||0);});
+  if(chartIvG)chartIvG.destroy();
+  chartIvG=new Chart(document.getElementById('chart-ivg').getContext('2d'),{
+    type:'bar',
+    data:{labels:meses,datasets:[
+      {label:'Ingresos',data:ingM,backgroundColor:'rgba(34,197,94,0.7)',borderColor:'#22c55e',borderWidth:1.5,borderRadius:4},
+      {label:'Gastos',data:gasM,backgroundColor:'rgba(239,68,68,0.7)',borderColor:'#ef4444',borderWidth:1.5,borderRadius:4}
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'top'}},scales:{x:{grid:{display:false}},y:{grid:{color:'#f0f8f2'},ticks:{callback:v=>v+'€'}}}}
+  });
+}
+
+function renderChartCultivos(V,G){
+  const cult={};
+  V.forEach(r=>{const k=r.cultivo||'Sin cultivo';if(!cult[k])cult[k]={v:0,g:0};cult[k].v+=parseFloat(r.importe||0);});
+  G.forEach(r=>{const k=r.cultivo||'Sin cultivo';if(!cult[k])cult[k]={v:0,g:0};cult[k].g+=parseFloat(r.importe||0);});
+  const labels=Object.keys(cult),vals=labels.map(k=>cult[k].v-cult[k].g);
+  if(chartCult)chartCult.destroy();
+  chartCult=new Chart(document.getElementById('chart-cult').getContext('2d'),{
+    type:'bar',
+    data:{labels,datasets:[{label:'Beneficio',data:vals,backgroundColor:vals.map(v=>v>=0?'rgba(64,145,108,0.75)':'rgba(239,68,68,0.75)'),borderRadius:4}]},
+    options:{responsive:true,maintainAspectRatio:false,indexAxis:'y',plugins:{legend:{display:false}},scales:{x:{grid:{color:'#f0f8f2'},ticks:{callback:v=>v+'€'}},y:{grid:{display:false}}}}
+  });
+  const tbody=document.getElementById('tabla-cult');
+  tbody.innerHTML=labels.length?labels.map(k=>{
+    const b=cult[k].v-cult[k].g,m=cult[k].v>0?(b/cult[k].v*100):0;
+    return`<tr><td><strong>${k}</strong></td><td class="importe-pos">${fmt(cult[k].v)} €</td><td class="importe-neg">${fmt(cult[k].g)} €</td><td style="color:${b>=0?'var(--green)':'var(--red)'};font-weight:700;">${fmt(b)} €</td><td>${m.toFixed(1)}%</td></tr>`;
+  }).join(''):'<tr><td colspan="5" style="text-align:center;color:var(--tm);padding:1.5rem;">Sin datos</td></tr>';
+}
+
+function renderBalanceMensual(V,G,anio){
+  const meses=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+  const ingM=new Array(12).fill(0),gasM=new Array(12).fill(0);
+  V.forEach(r=>{ingM[new Date(r.fecha).getMonth()]+=parseFloat(r.importe||0);});
+  G.forEach(r=>{gasM[new Date(r.fecha).getMonth()]+=parseFloat(r.importe||0);});
+  const tbody=document.getElementById('tabla-mensual');
+  tbody.innerHTML=meses.map((m,i)=>{
+    const b=ingM[i]-gasM[i];
+    if(!ingM[i]&&!gasM[i])return`<tr><td style="color:var(--tm);">${m} ${anio}</td><td>—</td><td>—</td><td>—</td></tr>`;
+    return`<tr><td><strong>${m} ${anio}</strong></td><td class="importe-pos">${fmt(ingM[i])} €</td><td class="importe-neg">${fmt(gasM[i])} €</td><td style="color:${b>=0?'var(--green)':'var(--red)'};font-weight:700;">${fmt(b)} €</td></tr>`;
+  }).join('');
+  // Store for export
+  window._exportData={meses,ingM,gasM,anio};
+}
+
+function renderChartGastosTipo(G){
+  const tipos={materiales:0,personal:0,general:0};
+  G.forEach(r=>{if(tipos[r.tipo]!==undefined)tipos[r.tipo]+=parseFloat(r.importe||0);});
+  if(chartGastosTipo)chartGastosTipo.destroy();
+  chartGastosTipo=new Chart(document.getElementById('chart-gastos-tipo').getContext('2d'),{
+    type:'doughnut',
+    data:{labels:['Materiales','Personal','General'],datasets:[{data:[tipos.materiales,tipos.personal,tipos.general],backgroundColor:['#3b82f6','#8b5cf6','#f59e0b'],borderWidth:0}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'right'}}}
+  });
+}
+
+function exportarCSV(){
+  if(!window._exportData)return;
+  const{meses,ingM,gasM,anio}=window._exportData;
+  let csv='Mes,Ingresos,Gastos,Beneficio\n';
+  meses.forEach((m,i)=>{csv+=`${m} ${anio},${ingM[i].toFixed(2)},${gasM[i].toFixed(2)},${(ingM[i]-gasM[i]).toFixed(2)}\n`;});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8;'}));
+  a.download=`cotecha-balance-${anio}.csv`;a.click();
+}
+
+// VENTAS LIST
+async function initVentas(){
+  const hoy=new Date().toISOString().split('T')[0];
+  const hace30=new Date(Date.now()-30*24*60*60*1000).toISOString().split('T')[0];
+  document.getElementById('v-desde').value=hace30;
+  document.getElementById('v-hasta').value=hoy;
+  await cargarVentas();
+}
+
+async function cargarVentas(){
+  const desde=document.getElementById('v-desde').value;
+  const hasta=document.getElementById('v-hasta').value;
+  const cultivo=document.getElementById('v-cultivo').value;
+  let q=sb.from('ventas').select('*').eq('finca_id',currentFincaId).order('fecha',{ascending:false});
+  if(desde)q=q.gte('fecha',desde);if(hasta)q=q.lte('fecha',hasta);if(cultivo)q=q.eq('cultivo',cultivo);
+  const{data}=await q.limit(300);
+  const lista=document.getElementById('lista-ventas');
+  if(!data||!data.length){lista.innerHTML='<div class="loading">Sin ventas en este período</div>';return;}
+  const total=data.reduce((a,r)=>a+parseFloat(r.importe||0),0);
+  lista.innerHTML=`<div style="padding:0.65rem 1.25rem;background:var(--gp);font-size:0.78rem;font-weight:700;color:var(--gm);display:flex;justify-content:space-between;">
+    <span>${data.length} registro${data.length!==1?'s':''}</span><span>Total: ${fmt(total)} €</span></div>`+
+  data.map(r=>`
+    <div style="display:flex;align-items:center;gap:0.65rem;padding:0.75rem 1.25rem;border-bottom:1px solid #f0f8f2;flex-wrap:wrap;">
+      <div style="font-size:0.8rem;color:var(--tm);min-width:80px;">${fmtDate(r.fecha)}</div>
+      <div style="flex:1;min-width:120px;"><div style="font-size:0.9rem;font-weight:600;">${r.concepto}</div>
+        <div style="font-size:0.75rem;color:var(--tm);">${r.cliente_nombre||'—'}${r.cultivo?' · '+r.cultivo:''}</div></div>
+      <div class="importe-pos" style="font-size:1rem;font-weight:800;">${fmt(r.importe)} €</div>
+      <div style="display:flex;gap:0.35rem;">
+        <button onclick="editarVenta(${JSON.stringify(r).replace(/"/g,'&quot;')})" style="background:none;border:1.5px solid #dde8e0;border-radius:6px;padding:0.25rem 0.6rem;font-size:0.75rem;color:var(--tm);cursor:pointer;">✏️</button>
+        <button onclick="eliminarVenta('${r.id}')" style="background:none;border:1.5px solid #f0c0bb;border-radius:6px;padding:0.25rem 0.6rem;font-size:0.75rem;color:#8b2d25;cursor:pointer;">🗑</button>
+      </div>
+    </div>`).join('');
+}
+
+// GASTOS LIST
+async function initGastos(){
+  const hoy=new Date().toISOString().split('T')[0];
+  const hace30=new Date(Date.now()-30*24*60*60*1000).toISOString().split('T')[0];
+  document.getElementById('g-desde').value=hace30;
+  document.getElementById('g-hasta').value=hoy;
+  await cargarGastos();
+}
+
+async function cargarGastos(){
+  const desde=document.getElementById('g-desde').value;
+  const hasta=document.getElementById('g-hasta').value;
+  const tipo=document.getElementById('g-tipo').value;
+  let q=sb.from('gastos').select('*').eq('finca_id',currentFincaId).order('fecha',{ascending:false});
+  if(desde)q=q.gte('fecha',desde);if(hasta)q=q.lte('fecha',hasta);if(tipo)q=q.eq('tipo',tipo);
+  const{data}=await q.limit(300);
+  const lista=document.getElementById('lista-gastos');
+  if(!data||!data.length){lista.innerHTML='<div class="loading">Sin gastos en este período</div>';return;}
+  const total=data.reduce((a,r)=>a+parseFloat(r.importe||0),0);
+  const tipoBadge={materiales:'b-mat',personal:'b-per',general:'b-gen'};
+  const tipoLabel={materiales:'Materiales',personal:'Personal',general:'General'};
+  lista.innerHTML=`<div style="padding:0.65rem 1.25rem;background:#fef2f2;font-size:0.78rem;font-weight:700;color:#991b1b;display:flex;justify-content:space-between;">
+    <span>${data.length} registro${data.length!==1?'s':''}</span><span>Total: ${fmt(total)} €</span></div>`+
+  data.map(r=>`
+    <div style="display:flex;align-items:center;gap:0.65rem;padding:0.75rem 1.25rem;border-bottom:1px solid #f0f8f2;flex-wrap:wrap;">
+      <div style="font-size:0.8rem;color:var(--tm);min-width:80px;">${fmtDate(r.fecha)}</div>
+      <div style="flex:1;min-width:120px;"><div style="font-size:0.9rem;font-weight:600;">${r.concepto}</div>
+        <div style="font-size:0.75rem;color:var(--tm);">${r.proveedor||''}${r.cultivo?' · '+r.cultivo:''}</div></div>
+      <span class="badge ${tipoBadge[r.tipo]||'b-gen'}">${tipoLabel[r.tipo]||r.tipo}</span>
+      ${r.categoria?`<span class="badge" style="background:#f1f5f9;color:#64748b;">${r.categoria}</span>`:''}
+      <div class="importe-neg" style="font-size:1rem;font-weight:800;">${fmt(r.importe)} €</div>
+      <div style="display:flex;gap:0.35rem;">
+        <button onclick="editarGasto(${JSON.stringify(r).replace(/"/g,'&quot;')})" style="background:none;border:1.5px solid #dde8e0;border-radius:6px;padding:0.25rem 0.6rem;font-size:0.75rem;color:var(--tm);cursor:pointer;">✏️</button>
+        <button onclick="eliminarGasto('${r.id}')" style="background:none;border:1.5px solid #f0c0bb;border-radius:6px;padding:0.25rem 0.6rem;font-size:0.75rem;color:#8b2d25;cursor:pointer;">🗑</button>
+      </div>
+    </div>`).join('');
+}
+
+// MODAL VENTA
+function abrirModalVenta(v=null){
+  document.getElementById('mv-titulo').textContent=v?'Editar venta':'Nueva venta';
+  document.getElementById('mv-id').value=v?v.id:'';
+  document.getElementById('mv-fecha').value=v?v.fecha:new Date().toISOString().split('T')[0];
+  document.getElementById('mv-importe').value=v?v.importe:'';
+  document.getElementById('mv-concepto').value=v?v.concepto:'';
+  document.getElementById('mv-cliente-nombre').value=v?v.cliente_nombre||'':'';
+  document.getElementById('mv-cantidad').value=v?v.cantidad||'':'';
+  document.getElementById('mv-notas').value=v?v.notas||'':'';
+  document.getElementById('mv-error').style.display='none';
+  document.getElementById('mv-ok').classList.remove('show');
+  setTimeout(()=>{
+    if(v){document.getElementById('mv-cliente').value=v.cliente_id||'';document.getElementById('mv-cultivo').value=v.cultivo||'';}
+  },50);
+  document.getElementById('modal-venta').style.display='flex';
+}
+function cerrarModalVenta(){document.getElementById('modal-venta').style.display='none';}
+function editarVenta(v){abrirModalVenta(v);}
+
+async function guardarVenta(){
+  const id=document.getElementById('mv-id').value;
+  const concepto=document.getElementById('mv-concepto').value.trim();
+  const importe=parseFloat(document.getElementById('mv-importe').value);
+  const fecha=document.getElementById('mv-fecha').value;
+  const errDiv=document.getElementById('mv-error');
+  if(!concepto||!importe||!fecha){errDiv.textContent='Fecha, concepto e importe son obligatorios.';errDiv.style.display='block';return;}
+  const btn=document.getElementById('mv-btn');btn.disabled=true;btn.textContent='Guardando…';
+  const cliId=document.getElementById('mv-cliente').value||null;
+  const cliNombre=cliId?dbClientes.find(c=>c.id===cliId)?.nombre||null:document.getElementById('mv-cliente-nombre').value.trim()||null;
+  const payload={concepto,importe,fecha,cliente_id:cliId,cliente_nombre:cliNombre,cultivo:document.getElementById('mv-cultivo').value||null,cantidad:parseFloat(document.getElementById('mv-cantidad').value)||null,notas:document.getElementById('mv-notas').value.trim()||null,finca_id:currentFincaId,user_id:currentUser.id};
+  let error;
+  if(id){({error}=await sb.from('ventas').update(payload).eq('id',id));}
+  else{({error}=await sb.from('ventas').insert([payload]));}
+  btn.disabled=false;btn.textContent='Guardar venta';
+  if(error){errDiv.textContent='Error: '+error.message;errDiv.style.display='block';return;}
+  document.getElementById('mv-ok').classList.add('show');
+  setTimeout(()=>{cerrarModalVenta();cargarVentas();},1200);
+}
+
+async function eliminarVenta(id){
+  if(!confirm('¿Eliminar esta venta?'))return;
+  await sb.from('ventas').delete().eq('id',id);cargarVentas();
+}
+
+// MODAL GASTO
+function abrirModalGasto(g=null){
+  document.getElementById('mg-titulo').textContent=g?'Editar gasto':'Nuevo gasto';
+  document.getElementById('mg-id').value=g?g.id:'';
+  document.getElementById('mg-fecha').value=g?g.fecha:new Date().toISOString().split('T')[0];
+  document.getElementById('mg-importe').value=g?g.importe:'';
+  document.getElementById('mg-concepto').value=g?g.concepto:'';
+  document.getElementById('mg-proveedor').value=g?g.proveedor||'':'';
+  document.getElementById('mg-notas').value=g?g.notas||'':'';
+  document.getElementById('mg-error').style.display='none';
+  document.getElementById('mg-ok').classList.remove('show');
+  actualizarCategorias();
+  setTimeout(()=>{
+    if(g){document.getElementById('mg-tipo').value=g.tipo||'materiales';actualizarCategorias();document.getElementById('mg-categoria').value=g.categoria||'';document.getElementById('mg-cultivo').value=g.cultivo||'';}
+  },50);
+  document.getElementById('modal-gasto').style.display='flex';
+}
+function cerrarModalGasto(){document.getElementById('modal-gasto').style.display='none';}
+function editarGasto(g){abrirModalGasto(g);}
+
+async function guardarGasto(){
+  const id=document.getElementById('mg-id').value;
+  const concepto=document.getElementById('mg-concepto').value.trim();
+  const importe=parseFloat(document.getElementById('mg-importe').value);
+  const fecha=document.getElementById('mg-fecha').value;
+  const errDiv=document.getElementById('mg-error');
+  if(!concepto||!importe||!fecha){errDiv.textContent='Fecha, concepto e importe son obligatorios.';errDiv.style.display='block';return;}
+  const btn=document.getElementById('mg-btn');btn.disabled=true;btn.textContent='Guardando…';
+  const payload={concepto,importe,fecha,tipo:document.getElementById('mg-tipo').value,categoria:document.getElementById('mg-categoria').value||null,proveedor:document.getElementById('mg-proveedor').value.trim()||null,cultivo:document.getElementById('mg-cultivo').value||null,notas:document.getElementById('mg-notas').value.trim()||null,finca_id:currentFincaId,user_id:currentUser.id};
+  let error;
+  if(id){({error}=await sb.from('gastos').update(payload).eq('id',id));}
+  else{({error}=await sb.from('gastos').insert([payload]));}
+  btn.disabled=false;btn.textContent='Guardar gasto';
+  if(error){errDiv.textContent='Error: '+error.message;errDiv.style.display='block';return;}
+  document.getElementById('mg-ok').classList.add('show');
+  setTimeout(()=>{cerrarModalGasto();cargarGastos();},1200);
+}
+
+async function eliminarGasto(id){
+  if(!confirm('¿Eliminar este gasto?'))return;
+  await sb.from('gastos').delete().eq('id',id);cargarGastos();
+}
+
+// INIT
+window.addEventListener('DOMContentLoaded',()=>{
+  initSB();
+  sb.auth.getSession().then(async({data:{session}})=>{
+    if(session)await showApp(session.user);
+    else document.getElementById('login-page').style.display='flex';
+  });
+  document.getElementById('login-btn').addEventListener('click',doLogin);
+  document.getElementById('login-password').addEventListener('keydown',e=>{if(e.key==='Enter')doLogin();});
+  document.getElementById('btn-logout').addEventListener('click',doLogout);
+  actualizarCategorias();
+});
+</script>
+<script>if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script>
+</body>
+</html>
